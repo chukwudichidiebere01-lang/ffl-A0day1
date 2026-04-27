@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fast French Lab — Day 1</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#F0F4FF;color:#1a1a2e;min-height:100vh}
+:root{--navy:#1B2B5E;--gold:#E8A317;--light:#F0F4FF;--green:#2ecc71;--red:#e74c3c;--gray:#777}
+
+/* HEADER */
+.hdr{background:var(--navy);padding:13px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(27,43,94,.45)}
+.logo{color:#fff;font-weight:900;font-size:1.05rem;letter-spacing:2px}.logo em{color:var(--gold);font-style:normal}
+.day-pill{background:var(--gold);color:var(--navy);font-weight:800;font-size:.78rem;padding:4px 13px;border-radius:20px}
+.prog-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.prog-label{color:rgba(255,255,255,.65);font-size:.67rem;letter-spacing:.5px}
+.prog-track{width:160px;height:7px;background:rgba(255,255,255,.2);border-radius:10px}
+.prog-fill{height:7px;background:var(--gold);border-radius:10px;transition:width .6s ease;width:0%}
+
+/* WRAP */
+.wrap{max-width:820px;margin:0 auto;padding:18px 14px 90px}
+
+/* STEP DOTS */
+.dots{display:flex;gap:7px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+.dot{width:34px;height:34px;border-radius:50%;background:#dde2f0;color:#888;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;cursor:pointer;transition:all .3s;border:2px solid transparent;user-select:none}
+.dot.active{background:var(--navy);color:#fff;border-color:var(--gold);transform:scale(1.18);box-shadow:0 2px 12px rgba(27,43,94,.3)}
+.dot.done{background:var(--gold);color:var(--navy)}
+
+/* CARD */
+.card{background:#fff;border-radius:20px;padding:26px;box-shadow:0 4px 24px rgba(27,43,94,.08);display:none}
+.card.show{display:block;animation:slideIn .4s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARD HEADER */
+.chdr{display:flex;align-items:center;gap:13px;padding-bottom:16px;border-bottom:2px solid var(--light);margin-bottom:20px}
+.cicon{width:48px;height:48px;border-radius:14px;background:var(--navy);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0}
+.ctitle{font-size:1.12rem;font-weight:800;color:var(--navy)}
+.csub{font-size:.78rem;color:var(--gray);margin-top:3px}
+
+/* BUTTONS */
+.btn-aud{background:var(--navy);color:#fff;border:none;border-radius:50px;padding:8px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;transition:all .2s}
+.btn-aud:hover{background:#243580;transform:scale(1.03)}
+.btn-aud.playing{background:var(--gold);color:var(--navy)}
+.btn-nxt{background:var(--navy);color:#fff;border:none;border-radius:50px;padding:10px 24px;font-size:.88rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .2s}
+.btn-nxt:hover{background:#243580;transform:translateY(-2px)}
+.btn-nxt:disabled{background:#ccc;cursor:not-allowed;transform:none}
+.btn-prv{background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:50px;padding:8px 20px;font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-prv:hover{background:var(--navy);color:#fff}
+.nav-bar{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+
+/* GRAM BOX */
+.gram-box{background:linear-gradient(135deg,var(--navy),#2d3a80);color:#fff;border-radius:16px;padding:18px;margin-bottom:14px}
+.gram-box h3{color:var(--gold);margin-bottom:9px;font-size:.95rem}
+.gram-box p{font-size:.86rem;line-height:1.7}
+.gram-rule{background:rgba(255,255,255,.12);border-radius:10px;padding:9px 13px;margin-top:9px;font-size:.82rem}
+
+/* VOCAB SLIDE */
+.vslide{text-align:center;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0}
+.fr-big{font-size:2.6rem;font-weight:900;color:var(--navy);margin-bottom:5px}
+.phonetic{font-size:.88rem;color:var(--gray);font-style:italic;margin-bottom:7px}
+.en-word{font-size:1.2rem;color:#444;margin-bottom:16px}
+.ex-box{background:var(--light);border-left:4px solid var(--gold);border-radius:0 12px 12px 0;padding:11px 15px;text-align:left;width:100%;max-width:480px;margin-bottom:14px}
+.ex-box .efr{font-weight:700;color:var(--navy);font-size:.9rem}
+.ex-box .een{color:#888;font-size:.82rem;margin-top:3px}
+.ex-box .enote{font-size:.74rem;color:var(--gold);font-weight:700;margin-top:4px}
+
+/* SLIDE NAV */
+.slide-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.slide-ctr{font-size:.82rem;color:var(--gray)}
+.sdots{display:flex;gap:5px}
+.sdot{width:7px;height:7px;border-radius:50%;background:#ddd;transition:all .3s}
+.sdot.active{background:var(--navy);transform:scale(1.3)}
+.sdot.done{background:var(--gold)}
+
+/* PRON */
+.srow{display:flex;align-items:center;gap:13px;background:var(--light);border-radius:14px;padding:13px 16px;margin-bottom:9px}
+.ssym{font-size:1.7rem;font-weight:900;color:var(--navy);width:52px;text-align:center;flex-shrink:0}
+.sinfo{flex:1}
+.sdesc{font-size:.8rem;color:var(--gray);margin-bottom:3px}
+.sex{font-size:.87rem;color:var(--navy);font-weight:700}
+.stip{background:var(--navy);color:#fff;border-radius:8px;padding:2px 9px;font-size:.7rem;display:inline-block;margin-top:5px}
+
+/* COMPARE TABLE */
+.cmp{width:100%;border-collapse:collapse;margin:14px 0;font-size:.86rem}
+.cmp th{background:var(--navy);color:#fff;padding:9px 13px;text-align:left}
+.cmp td{padding:9px 13px;border-bottom:1px solid #eee}
+.cmp tr:nth-child(even) td{background:var(--light)}
+.cfr{font-size:1.3rem;font-weight:900;color:var(--navy)}
+
+/* EXERCISES */
+.exq{background:var(--light);border-radius:14px;padding:16px;margin-bottom:12px;border:2px solid transparent;transition:border-color .3s}
+.exq.cq{border-color:var(--green)}.exq.wq{border-color:var(--red)}
+.exqt{font-size:.92rem;color:var(--navy);font-weight:700;margin-bottom:11px}
+.exopts{display:flex;flex-wrap:wrap;gap:7px}
+.exopt{border:2px solid #ddd;border-radius:10px;padding:7px 15px;cursor:pointer;font-size:.86rem;transition:all .2s;background:#fff}
+.exopt:hover:not(.dis){border-color:var(--navy);background:var(--light)}
+.exopt.co{border-color:var(--green)!important;background:#efffef;color:#1a8a45;font-weight:700}
+.exopt.wo{border-color:var(--red)!important;background:#fff0f0;color:#b03030}
+.exopt.dis{pointer-events:none}
+.exfb{margin-top:9px;padding:9px 13px;border-radius:10px;font-size:.82rem;display:none}
+.exfb.sc{display:block;background:#efffef;color:#1a8a45}
+.exfb.sw{display:block;background:#fff0f0;color:#b03030}
+.exrule{margin-top:7px;background:rgba(232,163,23,.13);border-left:3px solid var(--gold);padding:7px 12px;border-radius:0 8px 8px 0;font-size:.78rem;color:#555;display:none}
+.exrule.show{display:block}
+
+/* DIALOGUE */
+.dial-sc{background:var(--navy);color:#fff;border-radius:12px;padding:11px 15px;margin-bottom:16px;font-size:.85rem}
+.dial-sc span{color:var(--gold);font-weight:800}
+.dline{display:flex;gap:9px;margin-bottom:13px;align-items:flex-start}
+.dline.r{flex-direction:row-reverse}
+.dav{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;flex-shrink:0}
+.da{background:var(--navy);color:#fff}.db{background:var(--gold);color:var(--navy)}
+.bbl{background:var(--light);border-radius:14px;padding:10px 13px;max-width:380px}
+.dline.r .bbl{background:#EEF1FF}
+.bfr{font-weight:700;color:var(--navy);font-size:.88rem}
+.ben{font-size:.76rem;color:#888;margin-top:3px}
+.bnote{font-size:.71rem;color:var(--gold);font-weight:700;margin-top:3px}
+
+/* SPEAKING */
+.spkp{background:linear-gradient(135deg,#F0F4FF,#EEF1FF);border:2px solid var(--navy);border-radius:14px;padding:14px 17px;margin-bottom:12px}
+.spklbl{font-size:.7rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.spktxt{font-size:1rem;color:var(--navy);font-weight:800}
+.spken{font-size:.79rem;color:#666;margin-top:3px}
+.spkex{background:rgba(27,43,94,.06);border-radius:9px;padding:9px 12px;margin:8px 0;font-size:.84rem}
+.spkact{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+.btn-hear{background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:50px;padding:6px 16px;font-size:.8rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s}
+.btn-hear:hover{background:var(--navy);color:#fff}
+.btn-rec{background:var(--red);color:#fff;border:none;border-radius:50px;padding:6px 16px;font-size:.8rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .3s}
+.btn-rec.recg{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+/* QUIZ */
+.qzq{background:#fff;border:2px solid #eee;border-radius:14px;padding:16px;margin-bottom:13px;transition:border-color .3s}
+.qzt{font-size:.92rem;font-weight:700;color:var(--navy);margin-bottom:11px}
+.qzopts{display:flex;flex-direction:column;gap:7px}
+.qzopt{border:2px solid #eee;border-radius:10px;padding:8px 13px;cursor:pointer;font-size:.86rem;transition:all .2s}
+.qzopt:hover{border-color:var(--navy);background:var(--light)}
+.qzopt.co{border-color:var(--green)!important;background:#efffef;color:#1a8a45;font-weight:700}
+.qzopt.wo{border-color:var(--red)!important;background:#fff0f0;color:#b03030}
+.qzopt.sel{border-color:var(--navy);background:#EEF1FF}
+.qzopt.dis{pointer-events:none}
+.qzex{margin-top:8px;font-size:.79rem;color:#555;background:var(--light);border-radius:8px;padding:7px 11px;display:none}
+.qzex.show{display:block}
+
+/* CTA BAR */
+.cta-bar{background:linear-gradient(135deg,var(--navy),#2d3a80);color:#fff;border-radius:16px;padding:17px 20px;text-align:center;margin-top:18px}
+.cta-bar h4{color:var(--gold);margin-bottom:5px;font-size:.95rem}
+.cta-bar p{font-size:.8rem;opacity:.82;margin-bottom:12px}
+.btn-cta{background:var(--gold);color:var(--navy);border:none;border-radius:50px;padding:9px 22px;font-weight:800;cursor:pointer;font-size:.86rem;text-decoration:none;display:inline-block;transition:transform .2s}
+.btn-cta:hover{transform:scale(1.04)}
+
+/* COACH */
+.coach-wrap{position:fixed;bottom:18px;right:18px;z-index:300;display:flex;flex-direction:column;align-items:flex-end}
+.coach-av{width:54px;height:54px;border-radius:50%;background:var(--navy);border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:1.5rem;cursor:pointer;animation:float 3s ease-in-out infinite;box-shadow:0 4px 18px rgba(27,43,94,.38)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.coach-msg{background:#fff;border-radius:14px;border:2px solid var(--gold);padding:11px 13px;max-width:210px;margin-bottom:9px;box-shadow:0 4px 20px rgba(27,43,94,.13);font-size:.8rem;color:var(--navy);line-height:1.5;position:relative;display:none}
+.coach-msg.show{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.coach-msg::after{content:'';position:absolute;bottom:-9px;right:18px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:9px solid var(--gold)}
+
+/* SCORE */
+.score-card{text-align:center;padding:24px 14px;border-radius:16px;border:3px solid}
+
+/* RESPONSIVE */
+@media(max-width:560px){
+  .card{padding:16px}.fr-big{font-size:2rem}.prog-track{width:110px}
+  .coach-wrap{right:10px;bottom:10px}.coach-msg{max-width:180px}
+  .hdr{padding:11px 14px}.logo{font-size:.92rem}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">FAST <em>FRENCH</em> LAB</div>
+  <div class="prog-wrap">
+    <div class="prog-label">DAY 1 PROGRESS</div>
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+  <div class="day-pill">📅 DAY 1</div>
+</div>
+
+<div class="wrap">
+  <div class="dots" id="dotsWrap"></div>
+
+  <!-- ======= ACT 1: VOCAB ======= -->
+  <div class="card show" id="act1">
+    <div class="chdr"><div class="cicon">👋</div><div><div class="ctitle">Survival Phrases</div><div class="csub">Activity 1 of 7 · Your Day 1 French toolkit — listen, repeat, own every word</div></div></div>
+    <div id="vSlide" class="vslide"></div>
+    <div class="slide-nav">
+      <button class="btn-prv" onclick="moveV(-1)">← Back</button>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><span class="slide-ctr" id="vCtr">1/10</span><div class="sdots" id="vDots"></div></div>
+      <button class="btn-nxt" onclick="moveV(1)">Next →</button>
+    </div>
+    <div class="cta-bar"><h4>🎯 Don't know your starting level?</h4><p>Take the free placement test and find out exactly where you are in 5 minutes.</p><a href="#placement-test" class="btn-cta">📋 Take the Placement Test</a></div>
+    <div class="nav-bar"><div></div><button class="btn-nxt" onclick="goAct(2)">Next Activity →</button></div>
+  </div>
+
+  <!-- ======= ACT 2: PRONUNCIATION ======= -->
+  <div class="card" id="act2">
+    <div class="chdr"><div class="cicon">🔊</div><div><div class="ctitle">Pronunciation Studio</div><div class="csub">Activity 2 of 7 · The sounds English never taught you — train your ear today</div></div></div>
+    <div id="pronContent"></div>
+    <div class="nav-bar"><button class="btn-prv" onclick="goAct(1)">← Back</button><button class="btn-nxt" onclick="goAct(3)">Next Activity →</button></div>
+  </div>
+
+  <!-- ======= ACT 3: TU VS VOUS ======= -->
+  <div class="card" id="act3">
+    <div class="chdr"><div class="cicon">🎓</div><div><div class="ctitle">Tu vs Vous — The Politeness Code</div><div class="csub">Activity 3 of 7 · One wrong pronoun can change everything. Master this on Day 1.</div></div></div>
+    <div id="gramContent"></div>
+    <div class="nav-bar"><button class="btn-prv" onclick="goAct(2)">← Back</button><button class="btn-nxt" onclick="goAct(4)">Next Activity →</button></div>
+  </div>
+
+  <!-- ======= ACT 4: EXERCISES ======= -->
+  <div class="card" id="act4">
+    <div class="chdr"><div class="cicon">✏️</div><div><div class="ctitle">Fill in the Blank</div><div class="csub">Activity 4 of 7 · Think before you click — every answer teaches you something</div></div></div>
+    <div id="exContent"></div>
+    <div class="nav-bar"><button class="btn-prv" onclick="goAct(3)">← Back</button><button class="btn-nxt" onclick="goAct(5)">Next Activity →</button></div>
+  </div>
+
+  <!-- ======= ACT 5: DIALOGUE ======= -->
+  <div class="card" id="act5">
+    <div class="chdr"><div class="cicon">💬</div><div><div class="ctitle">Dialogue Practice</div><div class="csub">Activity 5 of 7 · Tu & Vous in real French conversations — listen to every line</div></div></div>
+    <div id="dialContent"></div>
+    <div class="cta-bar" style="margin-top:0"><h4>🚀 Want to practise dialogues with real feedback?</h4><p>The Fast French Lab platform includes coach corrections and structured speaking drills.</p><a href="#platform" class="btn-cta">🎯 Access the Platform</a></div>
+    <div class="nav-bar"><button class="btn-prv" onclick="goAct(4)">← Back</button><button class="btn-nxt" onclick="goAct(6)">Next Activity →</button></div>
+  </div>
+
+  <!-- ======= ACT 6: SPEAKING ======= -->
+  <div class="card" id="act6">
+    <div class="chdr"><div class="cicon">🎤</div><div><div class="ctitle">Speaking Challenge</div><div class="csub">Activity 6 of 7 · Listen → Repeat → Record. Your French voice starts right now.</div></div></div>
+    <div id="spkContent"></div>
+    <div class="nav-bar"><button class="btn-prv" onclick="goAct(5)">← Back</button><button class="btn-nxt" onclick="goAct(7)">Go to Quiz →</button></div>
+  </div>
+
+  <!-- ======= ACT 7: QUIZ ======= -->
+  <div class="card" id="act7">
+    <div class="chdr"><div class="cicon">📝</div><div><div class="ctitle">Day 1 Quiz</div><div class="csub">Activity 7 of 7 · Score 5/6 or above to complete Day 1. Tu peux le faire!</div></div></div>
+    <div id="quizContent"></div>
+    <div class="nav-bar"><button class="btn-prv" onclick="goAct(6)">← Back</button><button class="btn-nxt" id="btnSub" onclick="submitQuiz()">✅ Submit Quiz</button></div>
+  </div>
+</div>
+
+<!-- COACH LINDA -->
+<div class="coach-wrap">
+  <div class="coach-msg" id="coachMsg"></div>
+  <div class="coach-av" onclick="toggleCoach()" title="Coach Linda">👩🏾‍🏫</div>
+</div>
+
+<script>
+// =========================================
+// DATA
+// =========================================
+const VOCAB=[
+  {fr:"Bonjour",ph:"bɔ̃.ʒuʁ",en:"Hello / Good morning",efr:"Bonjour, je m'appelle Marie.",een:"Hello, my name is Marie.",note:"Use anytime before evening. It is your safest default greeting."},
+  {fr:"Bonsoir",ph:"bɔ̃.swaʁ",en:"Good evening",efr:"Bonsoir! Comment allez-vous ce soir?",een:"Good evening! How are you this evening?",note:"Switch from Bonjour to Bonsoir at around 6 PM."},
+  {fr:"Merci",ph:"mɛʁ.si",en:"Thank you",efr:"Merci beaucoup, c'est très gentil.",een:"Thank you very much, that is very kind.",note:"Add beaucoup to sound more natural and emphatic."},
+  {fr:"S'il vous plaît",ph:"sil vu plɛ",en:"Please — FORMAL",efr:"Un café, s'il vous plaît.",een:"A coffee, please.",note:"FORMAL version. Use with strangers, staff, and anyone you address as Vous."},
+  {fr:"S'il te plaît",ph:"sil tə plɛ",en:"Please — INFORMAL",efr:"Aide-moi, s'il te plaît!",een:"Help me, please!",note:"INFORMAL version. Use only with friends, family, and children."},
+  {fr:"Excusez-moi",ph:"ɛk.sky.ze mwa",en:"Excuse me",efr:"Excusez-moi, où est la gare?",een:"Excuse me, where is the train station?",note:"Always safe with strangers. Never rude, always polite."},
+  {fr:"Je ne comprends pas",ph:"ʒə nə kɔ̃.pʁɑ̃ pa",en:"I don't understand",efr:"Désolée, je ne comprends pas. Pouvez-vous répéter?",een:"Sorry, I don't understand. Can you repeat?",note:"Your most important survival phrase. Say it PROUDLY — never be embarrassed."},
+  {fr:"Pouvez-vous répéter?",ph:"pu.ve vu ʁe.pe.te",en:"Can you repeat that?",efr:"Pouvez-vous répéter plus lentement, s'il vous plaît?",een:"Can you repeat more slowly, please?",note:"Add plus lentement (more slowly) for extra clarity. French speakers will always help."},
+  {fr:"Au revoir",ph:"o ʁə.vwaʁ",en:"Goodbye",efr:"Au revoir et bonne journée!",een:"Goodbye and have a good day!",note:"Works in any context — formal or informal."},
+  {fr:"Je m'appelle…",ph:"ʒə ma.pɛl",en:"My name is…",efr:"Bonjour! Je m'appelle Jewel. Enchantée!",een:"Hello! My name is Jewel. Nice to meet you!",note:"Literally: I call myself. This is the standard French self-introduction."}
+];
+
+const SOUNDS=[
+  {sym:"é",desc:"CLOSED E — like the ay in say but shorter, no glide at the end",ex:["café","étudier","répéter"],tip:"Keep lips tight. No lazy jaw drop!"},
+  {sym:"è / ê",desc:"OPEN E — like the e in bed, held slightly longer",ex:["mère","être","fête"],tip:"Mouth more open than é. Think: mild surprise face."},
+  {sym:"an/en",desc:"NASAL A — pushed through the nose. No n sound at the end!",ex:["enfant","pendant","France"],tip:"Block your nose — if the sound changes, you are doing it right."},
+  {sym:"in/ain",desc:"NASAL I — like an but with lips more spread forward",ex:["vin","pain","main"],tip:"Smile slightly as you say it. Lips spread, not rounded."},
+  {sym:"on",desc:"NASAL O — deep nasal sound, rounder than the others",ex:["bon","maison","bonjour"],tip:"Start with oh then send it through the nose. No final n."},
+  {sym:"u",desc:"FRENCH U — no English equivalent! Round lips like oo but say ee",ex:["tu","vu","bu"],tip:"MOST COMMON Anglophone error. Drill this one every single day."}
+];
+
+const GRAM_EX=[
+  {ctx:"Meeting your professor at university",vous:"Bonjour professeur, vous avez du temps?",tu:null,avu:"Bonjour professeur, vous avez du temps?",atu:null},
+  {ctx:"Texting your best friend tonight",tu:"Tu viens ce soir?",vous:null,atu:"Tu viens ce soir?",avu:null},
+  {ctx:"At a job interview — always VOUS",vous:"Vous pouvez me parler du poste?",tu:null,avu:"Vous pouvez me parler du poste?",atu:null},
+  {ctx:"Talking to a child in the street",tu:"Tu t'appelles comment?",vous:null,atu:"Tu t'appelles comment?",avu:null}
+];
+
+const EX=[
+  {q:"You arrive at a pharmacy and need help from the pharmacist. Which form do you use?",opts:["Tu","Vous"],ans:"Vous",cr:"✅ Perfect! Pharmacist = professional stranger = VOUS. Always.",wr:"❌ A pharmacist is a professional you do not know. Use VOUS to show respect.",rule:"With strangers in professional settings, always use VOUS."},
+  {q:"You text your sister: Are you coming tomorrow? Complete: _____ viens demain?",opts:["Tu","Vous"],ans:"Tu",cr:"✅ Correct! Sister = family = informal = TU. Always.",wr:"❌ Too formal for your sister! Family = TU.",rule:"Family and close friends = TU in everyday French."},
+  {q:"It is 8 PM. You walk into a restaurant. What do you say first?",opts:["Bonjour!","Bonsoir!","Merci!","Au revoir!"],ans:"Bonsoir!",cr:"✅ Excellent! After 6 PM it is Bonsoir, not Bonjour.",wr:"❌ Check the time of day. After 6 PM you use Bonsoir, not Bonjour.",rule:"Bonjour = daytime greeting. Bonsoir = evening greeting (after approx 6 PM)."},
+  {q:"A stranger speaks to you too fast and you do not understand. What do you say?",opts:["Merci","Au revoir","Je ne comprends pas","S'il te plaît"],ans:"Je ne comprends pas",cr:"✅ Exactly! Je ne comprends pas is your rescue phrase. Use it proudly!",wr:"❌ That phrase does not express confusion. Say: Je ne comprends pas.",rule:"Je ne comprends pas + Pouvez-vous répéter? is your survival rescue kit."},
+  {q:"You order at a café counter. Which phrase is correct for the staff?",opts:["Un café, s'il te plaît.","Un café, s'il vous plaît.","Un café, Bonjour."],ans:"Un café, s'il vous plaît.",cr:"✅ Bravo! With café staff, always use the formal s'il vous plaît.",wr:"❌ With staff you do not know, use the formal version: s'il vous plaît.",rule:"S'il te plaît = informal (friends and family). S'il vous plaît = formal (strangers and staff)."}
+];
+
+const DIALS=[
+  {
+    sc:"📍 Scenario A — FORMAL: Marie meets her new university professor.",tag:"VOUS conversation",
+    lines:[
+      {sp:"A",n:"Marie",fr:"Bonjour, professeur. Je m'appelle Marie Dupont.",en:"Hello, professor. My name is Marie Dupont.",note:"FORMAL greeting and self-introduction",r:false},
+      {sp:"B",n:"Prof",fr:"Bonjour, Marie. Vous êtes en quelle année?",en:"Hello, Marie. What year are you in?",note:"VOUS — professor to student, formal and respectful",r:true},
+      {sp:"A",n:"Marie",fr:"Je suis en première année, monsieur.",en:"I am in first year, sir.",note:"Monsieur shows extra politeness — always safe",r:false},
+      {sp:"B",n:"Prof",fr:"Très bien. Vous parlez déjà anglais?",en:"Very good. Do you already speak English?",note:"Still VOUS — formal throughout the exchange",r:true},
+      {sp:"A",n:"Marie",fr:"Oui, je parle anglais et un peu français.",en:"Yes, I speak English and a little French.",note:"Honest, polite, and clear",r:false}
+    ]
+  },
+  {
+    sc:"📍 Scenario B — INFORMAL: Two students meet on the first day of class.",tag:"TU conversation",
+    lines:[
+      {sp:"A",n:"Léo",fr:"Salut! Tu t'appelles comment?",en:"Hey! What is your name?",note:"Salut = informal Hi. Tu = peer to peer.",r:false},
+      {sp:"B",n:"Awa",fr:"Je m'appelle Awa. Et toi?",en:"My name is Awa. And you?",note:"Et toi? = And you? The informal follow-up",r:true},
+      {sp:"A",n:"Léo",fr:"Léo. Tu es d'où?",en:"Léo. Where are you from?",note:"TU — classmate to classmate, completely normal",r:false},
+      {sp:"B",n:"Awa",fr:"Je suis du Sénégal. Et toi, tu es français?",en:"I am from Senegal. And you, are you French?",note:"Natural curiosity — a real conversation",r:true},
+      {sp:"A",n:"Léo",fr:"Oui! Tu parles très bien français. Bravo!",en:"Yes! You speak French very well. Bravo!",note:"Compliments in French — key social skill",r:false}
+    ]
+  }
+];
+
+const SPK=[
+  {lbl:"Pattern 1 — Introduce Yourself",pat:"Bonjour! Je m'appelle [YOUR NAME]. Je parle [LANGUAGE]. Enchanté(e)!",ex:"Bonjour! Je m'appelle Jewel. Je parle anglais. Enchantée!",en:"Hello! My name is Jewel. I speak English. Nice to meet you!",aud:"Bonjour! Je m'appelle Jewel. Je parle anglais. Enchantée!"},
+  {lbl:"Pattern 2 — Formal Request for Help",pat:"Excusez-moi, monsieur/madame. Pouvez-vous m'aider, s'il vous plaît?",ex:"Excusez-moi, madame. Pouvez-vous m'aider, s'il vous plaît?",en:"Excuse me, ma'am. Can you help me, please?",aud:"Excusez-moi, madame. Pouvez-vous m'aider, s'il vous plaît?"},
+  {lbl:"Pattern 3 — When You Do Not Understand",pat:"Je suis désolé(e), je ne comprends pas. Pouvez-vous répéter plus lentement?",ex:"Je suis désolée, je ne comprends pas. Pouvez-vous répéter plus lentement?",en:"I am sorry, I do not understand. Can you repeat more slowly?",aud:"Je suis désolée, je ne comprends pas. Pouvez-vous répéter plus lentement?"}
+];
+
+const QUIZ=[
+  {q:"You see your boss in the lift. Which is correct?",opts:["Salut! Tu vas bien?","Bonjour! Comment allez-vous?","Coucou! Ça va?","Hey! Tu vas bien?"],ans:1,exp:"✅ Bonjour! Comment allez-vous? — VOUS is always correct with your boss. Never use TU with a professional superior."},
+  {q:"'S'il te plaît' is used with:",opts:["Your bank manager","A stranger on the street","Your best friend","Your professor"],ans:2,exp:"✅ S'il te plaît is informal. Use it only with people you address as TU — friends and family."},
+  {q:"What does 'Pouvez-vous répéter?' mean?",opts:["Can you help me?","Do you understand?","Can you repeat?","Can you speak French?"],ans:2,exp:"✅ Répéter means to repeat. Pouvez-vous répéter? is your most powerful classroom rescue phrase."},
+  {q:"Which phrase means 'I do not understand'?",opts:["Je ne parle pas","Je ne comprends pas","Je ne suis pas là","Je ne sais pas"],ans:1,exp:"✅ Je ne comprends pas = I do not understand. Comprendre means to understand."},
+  {q:"A child asks you: 'Tu t'appelles comment?' What is she asking?",opts:["Where are you from?","How old are you?","What is your name?","Do you speak French?"],ans:2,exp:"✅ Tu t'appelles comment? means What do you call yourself? — the standard French way to ask someone's name."},
+  {q:"It is 8 PM. You walk into a restaurant. What is the correct greeting?",opts:["Bonjour!","Bonsoir!","Au revoir!","Merci!"],ans:1,exp:"✅ Bonsoir = Good evening. Always use it after approximately 6 PM. Bonjour is for daytime only."}
+];
+
+const COACH=[
+  "🌟 Bienvenue! I'm Coach Linda. Every C1 student started exactly where you are right now. Let's go!",
+  "🔊 Don't just read — LISTEN and REPEAT OUT LOUD. Your ear is training right now.",
+  "🎓 Tu vs Vous is one of the first things the TCF examiner notices. You are already ahead!",
+  "✏️ Think carefully before clicking. Every answer you get right is a pattern your brain locks in.",
+  "💬 Listen to every line of the dialogue. Notice the rhythm — that IS French fluency being built.",
+  "🎤 Speaking out loud feels awkward at first. Do it anyway. That awkwardness is growth.",
+  "📝 You have made it to the quiz! This is proof you showed up. Most people never start.",
+  "💪 A mistake is not a failure — it is data. Use it. Fix it. Move forward.",
+  "🎉 Félicitations! You completed Day 1. Coach Linda is PROUD of you!",
+  "⭐ The students who reach C1 are the ones who show up every single day. See you on Day 2!"
+];
+
+// =========================================
+// STATE
+// =========================================
+let curAct=1,vIdx=0;
+let exDone=new Array(EX.length).fill(false);
+let qzSel=new Array(QUIZ.length).fill(null);
+let qzDone=false;
+let cTimer=null;
+
+// =========================================
+// INIT
+// =========================================
+window.addEventListener('load',()=>{
+  buildDots();buildVdots();renderV();
+  renderPron();renderGram();renderEx();renderDial();renderSpk();renderQuiz();
+  setTimeout(()=>showCoach(COACH[0],6000),800);
+});
+window.speechSynthesis.onvoiceschanged=()=>{};
+
+// =========================================
+// SPEECH
+// =========================================
+function spk(text,btn){
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  const vs=window.speechSynthesis.getVoices();
+  const fv=vs.find(v=>v.lang==='fr-CA')||vs.find(v=>v.lang==='fr-FR')||vs.find(v=>v.lang.startsWith('fr'));
+  if(fv)u.voice=fv;u.lang='fr-FR';u.rate=0.82;u.pitch=1;
+  if(btn){btn.classList.add('playing');u.onend=()=>btn.classList.remove('playing');}
+  window.speechSynthesis.speak(u);
+}
+function spkEl(btn){spk(btn.dataset.speak,btn);}
+
+// =========================================
+// NAVIGATION
+// =========================================
+function goAct(n){
+  document.getElementById('act'+curAct).classList.remove('show');
+  curAct=n;
+  document.getElementById('act'+curAct).classList.add('show');
+  updDots();updProg();
+  window.scrollTo({top:0,behavior:'smooth'});
+  const msgs=[null,COACH[0],COACH[1],COACH[2],COACH[3],COACH[4],COACH[5],COACH[6]];
+  if(msgs[n])showCoach(msgs[n],5000);
+}
+
+// =========================================
+// DOTS & PROGRESS
+// =========================================
+function buildDots(){
+  document.getElementById('dotsWrap').innerHTML=[1,2,3,4,5,6,7].map(i=>
+    `<div class="dot ${i===1?'active':''}" id="dot${i}" onclick="goAct(${i})" title="Activity ${i}">${i}</div>`
+  ).join('');
+}
+function updDots(){
+  for(let i=1;i<=7;i++){
+    const d=document.getElementById('dot'+i);
+    d.className='dot'+(i<curAct?' done':i===curAct?' active':'');
+  }
+}
+function updProg(){
+  document.getElementById('progFill').style.width=(((curAct-1)/7)*100)+'%';
+}
+
+// =========================================
+// VOCAB
+// =========================================
+function buildVdots(){
+  document.getElementById('vDots').innerHTML=VOCAB.map((_,i)=>
+    `<div class="sdot" id="sd${i}"></div>`).join('');
+}
+function renderV(){
+  const v=VOCAB[vIdx];
+  document.getElementById('vSlide').innerHTML=`
+    <div class="fr-big">${v.fr}</div>
+    <div class="phonetic">[${v.ph}]</div>
+    <div class="en-word">${v.en}</div>
+    <div class="ex-box">
+      <div class="efr">📖 ${v.efr}</div>
+      <div class="een">${v.een}</div>
+      <div class="enote">💡 ${v.note}</div>
+    </div>
+    <button class="btn-aud" data-speak="${v.fr}. ${v.efr}" onclick="spkEl(this)">🔊 Listen in French</button>`;
+  document.getElementById('vCtr').textContent=(vIdx+1)+'/'+VOCAB.length;
+  document.querySelectorAll('.sdot').forEach((d,i)=>{
+    d.className='sdot'+(i===vIdx?' active':i<vIdx?' done':'');
+  });
+}
+function moveV(d){vIdx=Math.max(0,Math.min(VOCAB.length-1,vIdx+d));renderV();}
+
+// =========================================
+// PRONUNCIATION
+// =========================================
+function renderPron(){
+  document.getElementById('pronContent').innerHTML=`
+    <div class="gram-box">
+      <h3>🇫🇷 Why Pronunciation Matters From Day 1</h3>
+      <p>Anglophones who skip phonetics in week one spend months fixing errors. The TCF oral exam rewards clear French sounds. Your ear is a muscle — train it now.</p>
+      <div class="gram-rule">⭐ The Active Listening Rule: Listen → Repeat OUT LOUD → Listen again. Your brain learns sound through production, not just reception.</div>
+    </div>
+    ${SOUNDS.map(s=>`
+      <div class="srow">
+        <div class="ssym">${s.sym}</div>
+        <div class="sinfo">
+          <div class="sdesc">${s.desc}</div>
+          <div class="sex">Examples: ${s.ex.map(w=>`<em>${w}</em>`).join(', ')}</div>
+          <div class="stip">💡 ${s.tip}</div>
+        </div>
+        <button class="btn-aud" data-speak="${s.ex.join(', ')}" onclick="spkEl(this)" style="flex-shrink:0;padding:6px 12px">🔊</button>
+      </div>`).join('')}
+    <div style="margin-top:14px;padding:14px;background:#FFF9EC;border-radius:12px;border:2px solid var(--gold)">
+      <strong>⭐ CaReFuL Rule — When Final Consonants Are Pronounced:</strong><br>
+      <span style="font-size:.86rem">Final consonants in French are usually SILENT — except C, R, F, and L (CaReFuL).<br>
+      Examples: chat (silent t) · Paris (silent s) · chef ✅ R sounded · fil ✅ L sounded</span>
+    </div>`;
+}
+
+// =========================================
+// GRAMMAR
+// =========================================
+function renderGram(){
+  document.getElementById('gramContent').innerHTML=`
+    <div class="gram-box">
+      <h3>The Core Rule</h3>
+      <p>In French there are TWO ways to say "you". Choosing the wrong one is one of the most common social mistakes for beginners. The TCF examiner notices immediately which one you use — and whether it is correct.</p>
+    </div>
+    <table class="cmp">
+      <tr><th>Pronoun</th><th>When to Use</th><th>Context</th></tr>
+      <tr><td><span class="cfr">TU</span></td><td>One person you know well</td><td style="font-size:.8rem;color:var(--gray)">Friends · Family · Children · Classmates</td></tr>
+      <tr><td><span class="cfr">VOUS</span></td><td>Strangers, professionals, or a group</td><td style="font-size:.8rem;color:var(--gray)">Boss · Teachers · Strangers · Anyone older · Formal settings</td></tr>
+    </table>
+    <h3 style="color:var(--navy);margin:18px 0 11px;font-size:.95rem">🎬 See it in real situations:</h3>
+    ${GRAM_EX.map(e=>`
+      <div style="background:var(--light);border-radius:13px;padding:13px 15px;margin-bottom:10px">
+        <div style="font-size:.72rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📍 ${e.ctx}</div>
+        ${e.vous?`<div style="display:flex;align-items:center;gap:9px;margin-bottom:5px">
+          <span style="background:var(--navy);color:#fff;border-radius:6px;padding:2px 9px;font-size:.7rem;font-weight:800">VOUS</span>
+          <span style="font-size:.88rem;color:var(--navy);font-weight:600">${e.vous}</span>
+          <button class="btn-aud" data-speak="${e.avu}" onclick="spkEl(this)" style="padding:4px 11px;font-size:.72rem">🔊</button>
+        </div>`:''}
+        ${e.tu?`<div style="display:flex;align-items:center;gap:9px">
+          <span style="background:var(--gold);color:var(--navy);border-radius:6px;padding:2px 9px;font-size:.7rem;font-weight:800">TU</span>
+          <span style="font-size:.88rem;color:var(--navy);font-weight:600">${e.tu}</span>
+          <button class="btn-aud" data-speak="${e.atu}" onclick="spkEl(this)" style="padding:4px 11px;font-size:.72rem">🔊</button>
+        </div>`:''}
+      </div>`).join('')}
+    <div style="background:#FFF9EC;border:2px solid var(--gold);border-radius:13px;padding:14px;margin-top:6px">
+      <strong>⭐ Golden Rule:</strong> When in doubt → use VOUS. You can never offend someone by being too formal. You absolutely CAN offend them by being too casual.
+    </div>`;
+}
+
+// =========================================
+// EXERCISES
+// =========================================
+function renderEx(){
+  document.getElementById('exContent').innerHTML=EX.map((e,i)=>`
+    <div class="exq" id="exq${i}">
+      <div class="exqt">${i+1}. ${e.q}</div>
+      <div class="exopts">${e.opts.map((o,j)=>`
+        <button class="exopt" id="exo${i}_${j}" onclick="checkEx(${i},${j})">${o}</button>`).join('')}
+      </div>
+      <div class="exfb" id="exfb${i}"></div>
+      <div class="exrule" id="exrl${i}">📌 ${e.rule}</div>
+    </div>`).join('');
+}
+function checkEx(qi,oi){
+  if(exDone[qi])return;exDone[qi]=true;
+  const e=EX[qi],ok=e.opts[oi]===e.ans;
+  e.opts.forEach((_,j)=>{
+    const b=document.getElementById(`exo${qi}_${j}`);
+    b.classList.add('dis');
+    if(e.opts[j]===e.ans)b.classList.add('co');
+    else if(j===oi&&!ok)b.classList.add('wo');
+  });
+  const fb=document.getElementById('exfb'+qi);
+  fb.textContent=ok?e.cr:e.wr;fb.className='exfb '+(ok?'sc':'sw');
+  if(!ok)document.getElementById('exrl'+qi).classList.add('show');
+  document.getElementById('exq'+qi).classList.add(ok?'cq':'wq');
+  showCoach(ok?COACH[Math.floor(Math.random()*2)]:COACH[7],4000);
+}
+
+// =========================================
+// DIALOGUE
+// =========================================
+function renderDial(){
+  document.getElementById('dialContent').innerHTML=DIALS.map((d,di)=>`
+    <div style="margin-bottom:26px">
+      <div class="dial-sc"><span>${d.tag}</span> — ${d.sc}</div>
+      ${d.lines.map(l=>`
+        <div class="dline ${l.r?'r':''}">
+          <div class="dav ${l.r?'db':'da'}">${l.n[0]}</div>
+          <div class="bbl">
+            <div class="bfr">${l.fr}</div>
+            <div class="ben">${l.en}</div>
+            <div class="bnote">💡 ${l.note}</div>
+            <button class="btn-aud" data-speak="${l.fr}" onclick="spkEl(this)" style="margin-top:7px;padding:4px 13px;font-size:.73rem">🔊 Listen</button>
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// =========================================
+// SPEAKING
+// =========================================
+function renderSpk(){
+  const praises=["🎉 Excellent effort! Listen back and compare your rhythm to the native version.","🌟 Bravo! Repeat 3 more times — repetition is where fluency is built.","💪 Great! The fact that you pressed record means you are already ahead of 80% of beginners."];
+  document.getElementById('spkContent').innerHTML=`
+    <div class="gram-box" style="margin-bottom:18px">
+      <h3>How This Works</h3>
+      <p>1. Click 🔊 <strong>Hear It</strong> — listen carefully to the French rhythm and intonation.<br>
+      2. Repeat the phrase OUT LOUD before you record.<br>
+      3. Click 🎤 <strong>Record</strong> to save your audio practice.<br>
+      4. Use the pattern to create your OWN sentences — that is where learning happens.</p>
+    </div>
+    ${SPK.map((s,i)=>`
+      <div class="spkp" id="spk${i}">
+        <div class="spklbl">${s.lbl}</div>
+        <div class="spktxt">📐 ${s.pat}</div>
+        <div class="spkex">
+          <span style="font-size:.76rem;color:var(--gray)">Example: </span>
+          <strong style="color:var(--navy)">${s.ex}</strong><br>
+          <span style="font-size:.78rem;color:#777">${s.en}</span>
+        </div>
+        <div class="spkact">
+          <button class="btn-hear" data-speak="${s.aud}" onclick="spkEl(this)">🔊 Hear It</button>
+          <button class="btn-rec" id="rec${i}" onclick="doRec(${i})">🎤 Record</button>
+        </div>
+        <div id="recfb${i}" style="display:none;margin-top:9px;background:#efffef;border-radius:9px;padding:9px 13px;font-size:.82rem;color:#1a8a45"></div>
+      </div>`).join('')}
+    <div style="margin-top:16px;padding:13px;background:#FFF9EC;border-radius:12px;border:2px solid var(--gold);font-size:.84rem">
+      <strong>📌 Coach Linda's Rule:</strong> Do not wait until you are perfect to speak. The TCF oral exam rewards COURAGE and natural flow — not perfection. Speak from Day 1. Every attempt is training.
+    </div>
+    <div class="cta-bar" style="margin-top:18px">
+      <h4>🎓 Want real feedback on your recordings?</h4>
+      <p>The Fast French Lab platform includes coach corrections and structured speaking drills for every level.</p>
+      <a href="#platform" class="btn-cta">🚀 Join the Platform</a>
+    </div>`;
+}
+
+let recBusy=false;
+const recPraise=["🎉 Excellent! Listen back and compare your rhythm to the native version.","🌟 Bravo! Repeat 3 more times — repetition is where fluency lives.","💪 You did it! Showing up and pressing record puts you ahead of 80% of beginners."];
+function doRec(i){
+  if(recBusy)return;recBusy=true;
+  const btn=document.getElementById('rec'+i),fb=document.getElementById('recfb'+i);
+  btn.classList.add('recg');btn.textContent='⏹ Recording...';
+  setTimeout(()=>{
+    btn.classList.remove('recg');btn.textContent='✅ Recorded!';
+    btn.style.background='var(--green)';
+    fb.style.display='block';fb.textContent=recPraise[i%recPraise.length];
+    recBusy=false;showCoach('🎤 '+recPraise[i%recPraise.length],5000);
+  },3000);
+}
+
+// =========================================
+// QUIZ
+// =========================================
+function renderQuiz(){
+  document.getElementById('quizContent').innerHTML=`
+    <div style="background:var(--light);border-radius:13px;padding:13px 15px;margin-bottom:18px;font-size:.86rem;color:var(--navy)">
+      📋 <strong>6 questions.</strong> Score <strong>5 out of 6 or above</strong> to complete Day 1. You can retake after reviewing your answers.
+    </div>
+    <div id="qzQs">${QUIZ.map((q,i)=>`
+      <div class="qzq" id="qzq${i}">
+        <div class="qzt">${i+1}. ${q.q}</div>
+        <div class="qzopts">${q.opts.map((o,j)=>`
+          <div class="qzopt" id="qzo${i}_${j}" onclick="selQ(${i},${j})">${o}</div>`).join('')}
+        </div>
+        <div class="qzex" id="qze${i}"></div>
+      </div>`).join('')}
+    </div>
+    <div id="scoreCard" style="display:none"></div>`;
+}
+function selQ(qi,oi){
+  if(qzDone)return;
+  QUIZ[qi].opts.forEach((_,j)=>{
+    const b=document.getElementById(`qzo${qi}_${j}`);
+    b.className='qzopt'+(j===oi?' sel':'');
+  });
+  qzSel[qi]=oi;
+}
+function submitQuiz(){
+  if(qzDone)return;
+  const blank=qzSel.filter(a=>a===null).length;
+  if(blank>0){alert('Please answer all '+blank+' remaining question(s) first.');return;}
+  qzDone=true;document.getElementById('btnSub').style.display='none';
+  let score=0;
+  QUIZ.forEach((q,i)=>{
+    const ok=qzSel[i]===q.ans;if(ok)score++;
+    q.opts.forEach((_,j)=>{
+      const b=document.getElementById(`qzo${i}_${j}`);
+      b.classList.add('dis');
+      if(j===q.ans)b.classList.add('co');
+      else if(j===qzSel[i]&&!ok)b.classList.add('wo');
+    });
+    const ex=document.getElementById('qze'+i);ex.textContent=q.exp;ex.classList.add('show');
+  });
+  const pass=score>=5;
+  document.getElementById('scoreCard').style.display='block';
+  document.getElementById('scoreCard').innerHTML=`
+    <div class="score-card" style="background:${pass?'#efffef':'#fff0f0'};border-color:${pass?'var(--green)':'var(--red)'}">
+      <div style="font-size:4rem;font-weight:900;color:${pass?'var(--green)':'var(--red)'};line-height:1">${score}<span style="font-size:1.8rem;color:var(--gray)">/6</span></div>
+      <div style="font-size:1rem;margin:10px 0;font-weight:800;color:${pass?'#1a8a45':'#b03030'}">${pass?'🎉 Day 1 Complete! Tu es magnifique!':'📚 Almost! Review and try again — you are close.'}</div>
+      <div style="font-size:.86rem;color:#555;margin-bottom:20px">${pass?'You have mastered Day 1. See you tomorrow for Module 1, Week 2 — Être, Avoir & -ER Verbs!':'Review the Vocabulary and Tu/Vous sections, then retake. You have got this!'}</div>
+      ${pass?`
+        <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+          <a href="#platform" style="background:var(--navy);color:#fff;border-radius:50px;padding:10px 24px;font-weight:800;text-decoration:none;font-size:.88rem">🚀 Continue to Day 2 on the Platform</a>
+          <a href="#placement-test" style="background:var(--gold);color:var(--navy);border-radius:50px;padding:10px 24px;font-weight:800;text-decoration:none;font-size:.88rem">📋 Take the Placement Test</a>
+        </div>`:`<button class="btn-nxt" onclick="retakeQ()" style="background:var(--red)">🔄 Retake Quiz</button>`}
+    </div>`;
+  showCoach(pass?COACH[8]:COACH[7],8000);
+  window.scrollTo({top:99999,behavior:'smooth'});
+}
+function retakeQ(){
+  qzDone=false;qzSel=new Array(QUIZ.length).fill(null);
+  renderQuiz();document.getElementById('btnSub').style.display='flex';
+}
+
+// =========================================
+// COACH LINDA
+// =========================================
+function showCoach(msg,dur){
+  const el=document.getElementById('coachMsg');
+  el.textContent=msg;el.classList.add('show');
+  if(cTimer)clearTimeout(cTimer);
+  cTimer=setTimeout(()=>el.classList.remove('show'),dur||4000);
+}
+function toggleCoach(){
+  const el=document.getElementById('coachMsg');
+  if(el.classList.contains('show')){el.classList.remove('show');}
+  else{showCoach(COACH[Math.floor(Math.random()*COACH.length)],5000);}
+}
+</script>
+</body>
+</html>
